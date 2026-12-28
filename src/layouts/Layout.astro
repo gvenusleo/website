@@ -1,0 +1,102 @@
+---
+import "../styles/global.css";
+import { SITE, SOCIALS } from "../data/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title = SITE.title, description = SITE.description } = Astro.props;
+const canonicalURL = new URL(Astro.url.pathname, SITE.url);
+
+const personJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: SITE.name,
+  alternateName: SITE.handle,
+  url: SITE.url,
+  image: `${SITE.url}/avatar.png`,
+  description: SITE.description,
+  worksFor: {
+    "@type": "Organization",
+    name: SITE.workplace.fullName,
+    alternateName: SITE.workplace.label,
+    url: SITE.workplace.href,
+  },
+  sameAs: SOCIALS.filter((item) => item.external).map((item) => item.href),
+};
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.name} />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="canonical" href={canonicalURL.toString()} />
+    <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
+    <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@400;600&display=swap"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:url" content={canonicalURL.toString()} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${SITE.url}/avatar.png`} />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${SITE.url}/avatar.png`} />
+
+    <script is:inline>
+      (() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const mql = window.matchMedia("(prefers-color-scheme: dark)");
+        const apply = (dark) => {
+          if (dark) {
+            document.documentElement.dataset.theme = "dark";
+          } else {
+            delete document.documentElement.dataset.theme;
+          }
+          if (meta) {
+            meta.setAttribute("content", dark ? "#0A0A0A" : "#FFFFFF");
+          }
+        };
+
+        let saved = null;
+        try {
+          saved = localStorage.getItem("theme");
+        } catch {
+          // 隐私模式下忽略存储访问错误
+        }
+        apply(saved === "dark" ? true : saved === "light" ? false : mql.matches);
+
+        // 用户未手动指定主题时，实时跟随系统浅/深色切换
+        mql.addEventListener("change", (ev) => {
+          try {
+            const current = localStorage.getItem("theme");
+            if (current === "dark" || current === "light") return;
+          } catch {
+            // 忽略存储读取异常
+          }
+          apply(ev.matches);
+        });
+      })();
+    </script>
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

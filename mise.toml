@@ -1,0 +1,41 @@
+[tools]
+node = "26.15.1"
+pnpm = "12.31.0"
+
+[tasks.install]
+description = "安装前端依赖"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "启动本地开发服务器"
+run = "pnpm dev"
+
+[tasks.check]
+description = "执行 Astro 类型检查与生产构建"
+run = "pnpm check && pnpm build"
+
+[tasks.build]
+description = "构建静态生产产物至 dist/"
+run = "pnpm build"
+
+[tasks.preview]
+description = "本地预览生产构建产物"
+run = "pnpm preview"
+
+[tasks.deploy]
+description = "检查、构建并同步静态产物到远程服务器"
+depends = ["check"]
+run = """
+set -euo pipefail
+: "${DEPLOY_HOST:?请在 mise.local.toml 中配置 DEPLOY_HOST}"
+: "${DEPLOY_PATH:?请在 mise.local.toml 中配置 DEPLOY_PATH}"
+test -f dist/index.html || { echo "错误：缺少构建产物 dist/index.html" >&2; exit 1; }
+case "${DEPLOY_PATH}" in
+  /opt/1panel/www/sites/*) ;;
+  *) echo "错误：DEPLOY_PATH 必须位于 /opt/1panel/www/sites/ 下以防 --delete 误删" >&2; exit 1 ;;
+esac
+case "${DEPLOY_PATH}" in
+  *..*) echo "错误：DEPLOY_PATH 不允许包含 .." >&2; exit 1 ;;
+esac
+rsync -avz --delete dist/ "${DEPLOY_HOST}:${DEPLOY_PATH%/}/"
+"""

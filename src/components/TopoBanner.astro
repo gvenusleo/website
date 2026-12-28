@@ -1,0 +1,499 @@
+---
+/**
+ * 顶部通栏极简地形等高线画布：
+ * - 基于平滑 2D 梯度噪声与 Marching Squares 实时提取主/次等高线
+ * - 极慢自然漂移，指针经过时产生克制的局部起伏
+ * - 遵循 prefers-reduced-motion、不可见自动休眠、Retina 1:1 锐利绘制
+ */
+---
+
+<div class="topo-banner" aria-hidden="true">
+  <canvas id="topo-canvas" class="topo-canvas"></canvas>
+</div>
+
+<script>
+  (() => {
+    const canvas = document.getElementById("topo-canvas") as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const canHover = window.matchMedia("(hover: hover)").matches;
+
+    // 轻量 2D 渐变噪声（确定性置换表，保证每次首屏构图优雅舒展）
+    const perm = new Uint8Array(512);
+    const p = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) p[i] = i;
+    let seed = 20261228;
+    for (let i = 255; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      const tmp = p[i];
+      p[i] = p[j];
+      p[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+
+    const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+    function grad(hash: number, x: number, y: number): number {
+      const h = hash & 7;
+      const u = h < 4 ? x : y;
+      const v = h < 4 ? y : x;
+      return ((h & 1) ? -u : u) + ((h & 2) ? -2.0 * v : 2.0 * v);
+    }
+
+    function noise2d(x: number, y: number): number {
+      const xi = Math.floor(x) & 255;
+      const yi = Math.floor(y) & 255;
+      const xf = x - Math.floor(x);
+      const yf = y - Math.floor(y);
+      const u = fade(xf);
+      const v = fade(yf);
+
+      const aa = perm[perm[xi] + yi];
+      const ab = perm[perm[xi] + yi + 1];
+      const ba = perm[perm[xi + 1] + yi];
+      const bb = perm[perm[xi + 1] + yi + 1];
+
+      const x1 = lerp(grad(aa, xf, yf), grad(ba, xf - 1, yf), u);
+      const x2 = lerp(grad(ab, xf, yf - 1), grad(bb, xf - 1, yf - 1), u);
+      return lerp(x1, x2, v) * 0.45;
+    }
+
+    // 读取浅/深主题纯黑白中性灰等高线配色
+    function getPalette() {
+      const dark = document.documentElement.dataset.theme === "dark";
+      if (dark) {
+        return {
+          minor: "rgba(255, 255, 255, 0.08)",
+          ridge: "rgba(255, 255, 255, 0.13)",
+          major: "rgba(255, 255, 255, 0.22)",
+        };
+      }
+      return {
+        minor: "rgba(0, 0, 0, 0.08)",
+        ridge: "rgba(0, 0, 0, 0.13)",
+        major: "rgba(0, 0, 0, 0.21)",
+      };
+    }
+
+    let palette = getPalette();
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let cols = 0;
+    let rows = 0;
+    let step = 12;
+    let field = new Float32Array(0);
+
+    // 鼠标微交互状态（带平滑阻尼）
+    const pointer = { x: -999, y: -999, tx: -999, ty: -999, strength: 0, targetStrength: 0 };
+
+    function resize() {
+      const rect = canvas!.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      width = rect.width;
+      height = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas!.width = Math.round(width * dpr);
+      canvas!.height = Math.round(height * dpr);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 细采样网格，配合后续拓扑拼接与二次贝塞尔平滑消除折角
+      step = width < 560 ? 6 : 7;
+      cols = Math.ceil(width / step) + 2;
+      rows = Math.ceil(height / step) + 2;
+      field = new Float32Array(cols * rows);
+    }
+
+    // Marching Squares 16 种状态对应的边对（边编号：0=上, 1=右, 2=下, 3=左）
+    const MS_TABLE: number[][][] = [
+      [],
+      [[3, 2]],
+      [[2, 1]],
+      [[3, 1]],
+      [[0, 1]],
+      [[3, 0], [2, 1]],
+      [[0, 2]],
+      [[3, 0]],
+      [[3, 0]],
+      [[0, 2]],
+      [[3, 2], [0, 1]],
+      [[0, 1]],
+      [[3, 1]],
+      [[2, 1]],
+      [[3, 2]],
+      [],
+    ];
+
+    const LEVELS = [-0.62, -0.48, -0.34, -0.20, -0.06, 0.08, 0.22, 0.36, 0.50, 0.64];
+
+    let phase = 1.8;
+    let visible = true;
+    let rafId = 0;
+
+    function sampleField(t: number) {
+      const scaleX = width < 560 ? 0.0052 : 0.0036;
+      const scaleY = 0.0058;
+      const hasPointer = pointer.strength > 0.002;
+      const invR2 = 1 / (135 * 135);
+
+      for (let r = 0; r < rows; r++) {
+        const y = r * step;
+        const ny = y * scaleY;
+        const rowOff = r * cols;
+        for (let c = 0; c < cols; c++) {
+          const x = c * step;
+          const nx = x * scaleX;
+          // 两层平滑八度叠加出舒展的地形起伏
+          let v =
+            noise2d(nx + t * 0.35, ny - t * 0.18) * 0.78 +
+            noise2d(nx * 2.15 - t * 0.22 + 11.3, ny * 2.15 + t * 0.14 + 5.7) * 0.28;
+
+          // 中左与右中微微隆起，形成平衡的宽幅构图重心
+          const cx1 = (x - width * 0.28) / (width * 0.34);
+          const cy1 = (y - height * 0.36) / (height * 0.65);
+          const cx2 = (x - width * 0.74) / (width * 0.30);
+          const cy2 = (y - height * 0.44) / (height * 0.68);
+          v += 0.22 * Math.exp(-(cx1 * cx1 + cy1 * cy1));
+          v += 0.18 * Math.exp(-(cx2 * cx2 + cy2 * cy2));
+
+          if (hasPointer) {
+            const dx = x - pointer.x;
+            const dy = y - pointer.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 140000) {
+              v += 0.28 * pointer.strength * Math.exp(-d2 * invR2);
+            }
+          }
+
+          field[rowOff + c] = v;
+        }
+      }
+    }
+
+    // 将零散网格线段按端点拓扑拼接为连续路径，再用二次贝塞尔中点平滑绘制
+    // 端点键采用 32 位整数打包，避免每帧产生临时字符串
+    function packKey(x: number, y: number): number {
+      const qx = (Math.round(x * 4) + 32768) & 0xffff;
+      const qy = (Math.round(y * 4) + 32768) & 0xffff;
+      return (qx << 16) | qy;
+    }
+
+    function stitchAndStroke(segments: number[]) {
+      const n = segments.length / 4;
+      if (n === 0) return;
+
+      const adj = new Map<number, number[]>();
+
+      for (let i = 0; i < n; i++) {
+        const k1 = packKey(segments[i * 4], segments[i * 4 + 1]);
+        const k2 = packKey(segments[i * 4 + 2], segments[i * 4 + 3]);
+        let l1 = adj.get(k1);
+        if (!l1) { l1 = []; adj.set(k1, l1); }
+        l1.push(i);
+        let l2 = adj.get(k2);
+        if (!l2) { l2 = []; adj.set(k2, l2); }
+        l2.push(i);
+      }
+
+      const used = new Uint8Array(n);
+      const extendChain = (pts: [number, number][]) => {
+        for (;;) {
+          const [ex, ey] = pts[pts.length - 1];
+          const endKey = packKey(ex, ey);
+          const cand = adj.get(endKey);
+          if (!cand) break;
+          let found = false;
+          for (let j = 0; j < cand.length; j++) {
+            const si = cand[j];
+            if (used[si]) continue;
+            used[si] = 1;
+            const ax = segments[si * 4], ay = segments[si * 4 + 1];
+            const bx = segments[si * 4 + 2], by = segments[si * 4 + 3];
+            if (packKey(ax, ay) === endKey) {
+              pts.push([bx, by]);
+            } else {
+              pts.push([ax, ay]);
+            }
+            found = true;
+            break;
+          }
+          if (!found) break;
+        }
+      };
+
+      ctx!.beginPath();
+
+      for (let i = 0; i < n; i++) {
+        if (used[i]) continue;
+        used[i] = 1;
+
+        const pts: [number, number][] = [
+          [segments[i * 4], segments[i * 4 + 1]],
+          [segments[i * 4 + 2], segments[i * 4 + 3]],
+        ];
+
+        // 先向末端延伸，再翻转向另一端延伸，消除 O(L) unshift 搬移
+        extendChain(pts);
+        pts.reverse();
+        extendChain(pts);
+
+        const len = pts.length;
+        if (len < 2) continue;
+
+        const closed =
+          len >= 4 &&
+          Math.hypot(pts[0][0] - pts[len - 1][0], pts[0][1] - pts[len - 1][1]) < 1.0;
+
+        if (closed) {
+          // 闭合环：以相邻点中点为锚点，原顶点为二次贝塞尔控制点，实现 C1 平滑
+          const m = len - 1;
+          const startX = (pts[m - 1][0] + pts[0][0]) * 0.5;
+          const startY = (pts[m - 1][1] + pts[0][1]) * 0.5;
+          ctx!.moveTo(startX, startY);
+          for (let k = 0; k < m; k++) {
+            const [cx, cy] = pts[k];
+            const [nx, ny] = pts[(k + 1) % m];
+            ctx!.quadraticCurveTo(cx, cy, (cx + nx) * 0.5, (cy + ny) * 0.5);
+          }
+          ctx!.closePath();
+        } else {
+          ctx!.moveTo(pts[0][0], pts[0][1]);
+          if (len === 2) {
+            ctx!.lineTo(pts[1][0], pts[1][1]);
+          } else {
+            for (let k = 1; k < len - 1; k++) {
+              const [cx, cy] = pts[k];
+              const [nx, ny] = pts[k + 1];
+              ctx!.quadraticCurveTo(cx, cy, (cx + nx) * 0.5, (cy + ny) * 0.5);
+            }
+            ctx!.lineTo(pts[len - 1][0], pts[len - 1][1]);
+          }
+        }
+      }
+
+      ctx!.stroke();
+    }
+
+    function draw() {
+      if (width === 0 || height === 0) return;
+      ctx!.clearRect(0, 0, width, height);
+      sampleField(phase);
+
+      ctx!.lineCap = "round";
+      ctx!.lineJoin = "round";
+
+      for (let li = 0; li < LEVELS.length; li++) {
+        const level = LEVELS[li];
+        const isAccentMajor = li === 4 || li === 7;
+        const isRidge = li === 2 || li === 5 || li === 8;
+
+        ctx!.strokeStyle = isAccentMajor
+          ? palette.major
+          : isRidge
+            ? palette.ridge
+            : palette.minor;
+        ctx!.lineWidth = isAccentMajor ? 1.1 : isRidge ? 0.85 : 0.68;
+
+        const segments: number[] = [];
+
+        for (let r = 0; r < rows - 1; r++) {
+          const y0 = r * step;
+          const y1 = y0 + step;
+          const row0 = r * cols;
+          const row1 = row0 + cols;
+
+          for (let c = 0; c < cols - 1; c++) {
+            const tl = field[row0 + c];
+            const tr = field[row0 + c + 1];
+            const br = field[row1 + c + 1];
+            const bl = field[row1 + c];
+
+            const state =
+              (tl > level ? 8 : 0) |
+              (tr > level ? 4 : 0) |
+              (br > level ? 2 : 0) |
+              (bl > level ? 1 : 0);
+
+            if (state === 0 || state === 15) continue;
+
+            const x0 = c * step;
+            const x1 = x0 + step;
+            const segs = MS_TABLE[state];
+
+            for (let s = 0; s < segs.length; s++) {
+              const [eA, eB] = segs[s];
+              let ax = 0, ay = 0, bx = 0, by = 0;
+
+              if (eA === 0) {
+                ax = x0 + ((level - tl) / (tr - tl || 1e-6)) * step;
+                ay = y0;
+              } else if (eA === 1) {
+                ax = x1;
+                ay = y0 + ((level - tr) / (br - tr || 1e-6)) * step;
+              } else if (eA === 2) {
+                ax = x0 + ((level - bl) / (br - bl || 1e-6)) * step;
+                ay = y1;
+              } else {
+                ax = x0;
+                ay = y0 + ((level - tl) / (bl - tl || 1e-6)) * step;
+              }
+
+              if (eB === 0) {
+                bx = x0 + ((level - tl) / (tr - tl || 1e-6)) * step;
+                by = y0;
+              } else if (eB === 1) {
+                bx = x1;
+                by = y0 + ((level - tr) / (br - tr || 1e-6)) * step;
+              } else if (eB === 2) {
+                bx = x0 + ((level - bl) / (br - bl || 1e-6)) * step;
+                by = y1;
+              } else {
+                bx = x0;
+                by = y0 + ((level - tl) / (bl - tl || 1e-6)) * step;
+              }
+
+              segments.push(ax, ay, bx, by);
+            }
+          }
+        }
+        stitchAndStroke(segments);
+      }
+    }
+
+    let lastTime = 0;
+    function tick(now: number) {
+      rafId = 0;
+      if (!visible || document.hidden) return;
+
+      // 限频到 ~30fps，极慢呼吸感完全平滑且大幅降低功耗
+      if (now - lastTime >= 32) {
+        const dt = Math.min((now - (lastTime || now)) / 1000, 0.1);
+        lastTime = now;
+        phase += dt * 0.085;
+
+        pointer.strength += (pointer.targetStrength - pointer.strength) * 0.09;
+        if (pointer.targetStrength > 0) {
+          pointer.x += (pointer.tx - pointer.x) * 0.14;
+          pointer.y += (pointer.ty - pointer.y) * 0.14;
+        }
+        draw();
+      }
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function start() {
+      if (reduceMotion.matches) {
+        draw();
+        return;
+      }
+      if (!rafId && visible && !document.hidden) {
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    }
+
+    function stop() {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    // 仅在指针设备绑定轻拂响应，并随系统减少动态效果动态启停
+    if (canHover) {
+      const container = canvas.parentElement;
+      if (container) {
+        container.addEventListener("pointermove", (ev) => {
+          if (reduceMotion.matches) return;
+          const rect = canvas.getBoundingClientRect();
+          pointer.tx = ev.clientX - rect.left;
+          pointer.ty = ev.clientY - rect.top;
+          if (pointer.strength < 0.01) {
+            pointer.x = pointer.tx;
+            pointer.y = pointer.ty;
+          }
+          pointer.targetStrength = 1;
+        });
+        container.addEventListener("pointerleave", () => {
+          pointer.targetStrength = 0;
+        });
+      }
+    }
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      draw();
+    });
+    ro.observe(canvas);
+
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[0]?.isIntersecting ?? true;
+      if (visible) start();
+      else stop();
+    });
+    io.observe(canvas);
+
+    // 监听主题切换即时重绘墨线配色
+    const mo = new MutationObserver(() => {
+      palette = getPalette();
+      draw();
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+      else start();
+    });
+
+    reduceMotion.addEventListener("change", () => {
+      if (reduceMotion.matches) {
+        stop();
+        pointer.strength = 0;
+        pointer.targetStrength = 0;
+        draw();
+      } else {
+        start();
+      }
+    });
+
+    resize();
+    draw();
+    start();
+  })();
+</script>
+
+<style>
+  .topo-banner {
+    position: relative;
+    width: 100%;
+    height: clamp(118px, 16vw, 178px);
+    overflow: hidden;
+    user-select: none;
+    /* 底部与极边缘柔和羽化消融进纸面背景 */
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0.92) 0%,
+      rgb(0 0 0 / 1) 42%,
+      rgb(0 0 0 / 0.48) 76%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0.92) 0%,
+      rgb(0 0 0 / 1) 42%,
+      rgb(0 0 0 / 0.48) 76%,
+      transparent 100%
+    );
+  }
+
+  .topo-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
