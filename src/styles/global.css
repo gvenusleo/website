@@ -58,7 +58,7 @@ html {
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: 15.5px;
+  font-size: 100%;
   line-height: 1.85;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
@@ -108,8 +108,8 @@ button:focus-visible {
   border-radius: var(--radius-md);
   background-color: var(--ink);
   color: var(--bg);
-  font-size: 0.84rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
   transform: translateY(-160%);
   transition: transform 150ms var(--ease-out);
 }
