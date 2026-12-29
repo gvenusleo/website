@@ -5,19 +5,28 @@ import { SITE, SOCIALS } from "../data/site";
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
-const { title = SITE.title, description = SITE.description } = Astro.props;
+const { title = SITE.title, description = SITE.description, noindex = false } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, SITE.url);
+const ogImageURL = new URL(SITE.ogImage, SITE.url).toString();
+const serifFontCssUrl =
+  "https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400..600&display=swap";
 
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: SITE.name,
   alternateName: SITE.handle,
+  jobTitle: SITE.jobTitle,
   url: SITE.url,
-  image: `${SITE.url}/avatar.png`,
+  image: `${SITE.url}/avatar.webp`,
   description: SITE.description,
+  homeLocation: {
+    "@type": "Place",
+    name: SITE.city,
+  },
   worksFor: {
     "@type": "Organization",
     name: SITE.workplace.fullName,
@@ -36,67 +45,63 @@ const personJsonLd = {
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content={SITE.name} />
-    <meta name="theme-color" content="#FFFFFF" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta id="theme-color-meta" name="theme-color" content="#FFFFFF" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
     <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@400;600&display=swap"
-    />
+    <link id="serif-fonts" rel="stylesheet" href={serifFontCssUrl} media="print" />
+    <noscript>
+      <link rel="stylesheet" href={serifFontCssUrl} />
+    </noscript>
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:url" content={canonicalURL.toString()} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={`${SITE.url}/avatar.png`} />
+    <meta property="og:image" content={ogImageURL} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={SITE.ogImageAlt} />
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={`${SITE.url}/avatar.png`} />
+    <meta name="twitter:image" content={ogImageURL} />
+    <meta name="twitter:image:alt" content={SITE.ogImageAlt} />
 
     <script is:inline>
       (() => {
-        const meta = document.querySelector('meta[name="theme-color"]');
-        const mql = window.matchMedia("(prefers-color-scheme: dark)");
-        const apply = (dark) => {
-          if (dark) {
-            document.documentElement.dataset.theme = "dark";
-          } else {
-            delete document.documentElement.dataset.theme;
-          }
-          if (meta) {
-            meta.setAttribute("content", dark ? "#0A0A0A" : "#FFFFFF");
-          }
-        };
-
         let saved = null;
         try {
           saved = localStorage.getItem("theme");
-        } catch {
-          // 隐私模式下忽略存储访问错误
+        } catch {}
+        const dark =
+          saved === "dark" ||
+          (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "dark";
+        const meta = document.getElementById("theme-color-meta");
+        if (meta) meta.setAttribute("content", dark ? "#0A0A0A" : "#FFFFFF");
+        const serifLink = document.getElementById("serif-fonts");
+        if (serifLink) {
+          const activate = () => {
+            serifLink.setAttribute("media", "all");
+          };
+          if (serifLink.sheet) activate();
+          else serifLink.addEventListener("load", activate, { once: true });
         }
-        apply(saved === "dark" ? true : saved === "light" ? false : mql.matches);
-
-        // 用户未手动指定主题时，实时跟随系统浅/深色切换
-        mql.addEventListener("change", (ev) => {
-          try {
-            const current = localStorage.getItem("theme");
-            if (current === "dark" || current === "light") return;
-          } catch {
-            // 忽略存储读取异常
-          }
-          apply(ev.matches);
-        });
       })();
     </script>
 
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+    {!noindex && (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+    )}
   </head>
   <body>
+    <a class="skip-link" href="#main-content">跳至主要内容</a>
     <slot />
   </body>
 </html>

@@ -1,0 +1,133 @@
+---
+/**
+ * 明暗主题切换按钮：
+ * - 统一委托 src/lib/theme.ts 读写主题、同步 theme-color 与恢复跟随系统
+ * - 支持 View Transitions 全局同步切换
+ */
+---
+
+<button
+  class="theme-btn"
+  type="button"
+  data-theme-toggle
+  aria-label="切换浅色或深色主题"
+  title="切换主题"
+>
+  <!-- 浅色模式下显示月亮图标（提示切向暗色） -->
+  <svg
+    class="theme-icon theme-icon--moon"
+    viewBox="0 0 18 18"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M14.7 10.6A6 6 0 0 1 7.4 3.3a6.2 6.2 0 1 0 7.3 7.3Z" />
+  </svg>
+  <!-- 深色模式下显示太阳图标（提示切向亮色） -->
+  <svg
+    class="theme-icon theme-icon--sun"
+    viewBox="0 0 18 18"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="9" cy="9" r="3.2" />
+    <path
+      d="M9 2v1.6M9 14.4V16M2 9h1.6M14.4 9H16M4.05 4.05l1.13 1.13M12.82 12.82l1.13 1.13M13.95 4.05l-1.13 1.13M5.18 12.82l-1.13 1.13"
+    />
+  </svg>
+</button>
+
+<script>
+  import { isDarkTheme, toggleTheme, watchTheme } from "../lib/theme";
+
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]");
+
+  const syncButtons = (dark: boolean) => {
+    const label = dark ? "切换到浅色主题" : "切换到深色主题";
+    for (const btn of buttons) {
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("title", label);
+      btn.setAttribute("aria-pressed", String(dark));
+    }
+  };
+
+  if (buttons.length > 0) {
+    syncButtons(isDarkTheme());
+    watchTheme(syncButtons);
+
+    for (const btn of buttons) {
+      btn.addEventListener("click", toggleTheme);
+    }
+  }
+</script>
+
+<style>
+  .theme-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .theme-btn:hover {
+      color: var(--ink);
+      background-color: var(--bg-subtle);
+    }
+  }
+
+  .theme-btn:active {
+    color: var(--ink);
+    background-color: var(--bg-subtle);
+    transform: scale(0.95);
+  }
+
+  .theme-icon {
+    position: absolute;
+    width: 17px;
+    height: 17px;
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  .theme-icon--moon {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .theme-icon--sun {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+
+  :global(:root[data-theme="dark"]) .theme-icon--moon {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+
+  :global(:root[data-theme="dark"]) .theme-icon--sun {
+    opacity: 1;
+    transform: scale(1);
+  }
+</style>

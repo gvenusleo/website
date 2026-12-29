@@ -1,0 +1,130 @@
+---
+import Layout from "../layouts/Layout.astro";
+import TopoBanner from "../components/TopoBanner.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import { SITE } from "../data/site";
+---
+
+<Layout title={`404 · ${SITE.title}`} description="页面不存在或已被移走。" noindex>
+  <TopoBanner />
+
+  <main id="main-content" class="shell">
+    <section class="empty" aria-labelledby="not-found-heading">
+      <p class="code" lang="en" translate="no">404</p>
+      <h1 id="not-found-heading" class="heading">页面不存在</h1>
+      <p class="desc">访问的地址可能已变更，或从未存在。</p>
+      <a class="back-link" href="/">
+        <svg
+          class="back-icon"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 8H4M7.5 4.5 4 8l3.5 3.5" />
+        </svg>
+        <span>返回首页</span>
+      </a>
+    </section>
+
+    <footer class="foot">
+      <span class="domain" lang="en" translate="no">{SITE.domain}</span>
+      <ThemeToggle />
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  .shell {
+    width: 100%;
+    max-width: calc(var(--measure) + 48px);
+    margin: 0 auto;
+    padding: clamp(44px, 8vh, 80px) 24px clamp(40px, 6vh, 64px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .code {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .heading {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .desc {
+    margin: 0 0 28px;
+    font-size: 0.94rem;
+    color: var(--ink-secondary);
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    margin-left: -10px;
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink);
+    transition:
+      color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out);
+  }
+
+  .back-icon {
+    width: 15px;
+    height: 15px;
+    transition: transform 150ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .back-link:hover {
+      color: var(--accent);
+      background-color: var(--bg-subtle);
+    }
+
+    .back-link:hover .back-icon {
+      transform: translateX(-2px);
+    }
+  }
+
+  .back-link:active {
+    background-color: var(--bg-subtle);
+  }
+
+  .foot {
+    margin-top: clamp(56px, 8vh, 88px);
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .domain {
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.01em;
+  }
+</style>
