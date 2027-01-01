@@ -98,21 +98,7 @@ function readPaletteFromTokens(): TopoPalette {
   const minor = style.getPropertyValue("--topo-minor").trim();
   const ridge = style.getPropertyValue("--topo-ridge").trim();
   const major = style.getPropertyValue("--topo-major").trim();
-  if (minor && ridge && major) {
-    return { minor, ridge, major };
-  }
-  const dark = document.documentElement.dataset.theme === "dark";
-  return dark
-    ? {
-        minor: "rgba(255, 255, 255, 0.08)",
-        ridge: "rgba(255, 255, 255, 0.13)",
-        major: "rgba(255, 255, 255, 0.22)",
-      }
-    : {
-        minor: "rgba(0, 0, 0, 0.08)",
-        ridge: "rgba(0, 0, 0, 0.13)",
-        major: "rgba(0, 0, 0, 0.21)",
-      };
+  return { minor, ridge, major };
 }
 
 /**

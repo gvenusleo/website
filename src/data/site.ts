@@ -35,7 +35,6 @@ export const SITE = {
   ogImage: "/og-card.png",
   ogImageAlt: "liuyuxin 的个人主页名片",
   introSummary: `全栈工程师、Agent 工程师，就职于${WORKPLACE.fullName}（${WORKPLACE.label}）。`,
-  introFocus: "专注于 AI Agent 架构、原生桌面及全栈应用构建。",
   get description(): string {
     return `${this.name} 的个人主页。${this.introSummary}`;
   },

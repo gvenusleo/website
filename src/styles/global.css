@@ -1,50 +1,5 @@
-/* 纯黑白灰极简视觉 Token（零色相中性灰阶，浅/深三级文字均满足 WCAG AA） */
-:root {
-  color-scheme: light;
-
-  --bg: #ffffff;
-  --bg-subtle: #f5f5f5;
-  --ink: #111111;
-  --ink-secondary: #525252;
-  --ink-muted: #6e6e6e;
-  --accent: #000000;
-  --accent-soft: rgb(0 0 0 / 0.10);
-  --border: #eaeaea;
-  --border-dotted: #c4c4c4;
-  --avatar-ring: rgb(0 0 0 / 0.08);
-  --topo-minor: rgb(0 0 0 / 0.08);
-  --topo-ridge: rgb(0 0 0 / 0.13);
-  --topo-major: rgb(0 0 0 / 0.21);
-
-  /* 全站统一思源衬线体系（Source Serif 4 + 思源宋体，系统宋体平滑兜底） */
-  --font-serif: "Source Serif 4", "Noto Serif SC", "Songti SC", "STSong",
-    "Noto Serif CJK SC", "SimSun", Georgia, serif;
-
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-full: 9999px;
-
-  --measure: 620px;
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --bg: #0a0a0a;
-  --bg-subtle: #161616;
-  --ink: #ededed;
-  --ink-secondary: #a1a1a1;
-  --ink-muted: #828282;
-  --accent: #ffffff;
-  --accent-soft: rgb(255 255 255 / 0.16);
-  --border: #202020;
-  --border-dotted: #4a4a4a;
-  --avatar-ring: rgb(255 255 255 / 0.12);
-  --topo-minor: rgb(255 255 255 / 0.08);
-  --topo-ridge: rgb(255 255 255 / 0.13);
-  --topo-major: rgb(255 255 255 / 0.22);
-}
+@import "./tokens.css";
+@import "./typography.css";
 
 *,
 *::before,
@@ -59,7 +14,8 @@ html {
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: 100%;
-  line-height: 1.85;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-body);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -95,23 +51,21 @@ button:focus-visible {
 }
 
 ::selection {
-  background-color: var(--accent-soft);
+  background-color: var(--selection);
 }
 
 /* 键盘无障碍跳转链接 */
 .skip-link {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  top: var(--space-3);
+  left: var(--space-3);
   z-index: 100;
-  padding: 6px 12px;
+  padding: var(--space-1-5) var(--space-3);
   border-radius: var(--radius-md);
   background-color: var(--ink);
   color: var(--bg);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   transform: translateY(-160%);
-  transition: transform 150ms var(--ease-out);
 }
 
 .skip-link:focus-visible {
@@ -135,7 +89,7 @@ button:focus-visible {
 /* 主题切换 View Transitions 全局同步淡变 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 160ms;
+  animation-duration: var(--duration-slow);
   animation-timing-function: var(--ease-out);
 }
 
@@ -143,12 +97,12 @@ button:focus-visible {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition: none !important;
+    animation: none !important;
   }
 
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
   }
 }

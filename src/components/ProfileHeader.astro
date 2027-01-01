@@ -1,0 +1,53 @@
+---
+import { SITE } from "../data/site";
+---
+
+<header class="identity">
+  <img
+    class="avatar"
+    src="/avatar.webp"
+    alt={SITE.name}
+    width="54"
+    height="54"
+    decoding="async"
+    fetchpriority="high"
+  />
+  <div class="identity-meta">
+    <h1 class="name type-title" lang="en" translate="no">{SITE.name}</h1>
+    <p class="subtitle type-meta" lang="en" translate="no">{SITE.city}</p>
+  </div>
+</header>
+
+<style>
+  .identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--profile-gap);
+  }
+
+  .avatar {
+    border-radius: var(--radius-full);
+    object-fit: cover;
+    flex-shrink: 0;
+    outline: 1px solid var(--avatar-ring);
+    outline-offset: -1px;
+  }
+
+  :global(:root[data-theme="dark"]) .avatar {
+    filter: brightness(0.92);
+  }
+
+  .identity-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    min-width: 0;
+  }
+
+  .name,
+  .subtitle {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+</style>

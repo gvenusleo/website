@@ -1,0 +1,149 @@
+---
+import { PROJECTS } from "../data/site";
+---
+
+<section class="projects" aria-labelledby="projects-heading">
+  <h2 id="projects-heading" class="section-label type-label">开源作品</h2>
+  <ul class="project-index">
+    {
+      PROJECTS.map((project) => (
+        <li>
+          <a
+            class:list={["project-item", project.archived && "project-item--archived"]}
+            href={project.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="project-line">
+              <span class="project-title">
+                <span class="project-name type-project" lang="en" translate="no">{project.name}</span>
+                {project.archived && <span class="project-status type-status">已归档</span>}
+              </span>
+              <span class="project-summary type-summary">{project.summary}</span>
+            </span>
+            <span class="sr-only">（新标签页打开）</span>
+            <svg
+              class="arrow-icon"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 11 11 5M6 5h5v5" />
+            </svg>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .section-label {
+    margin: 0 0 var(--space-3);
+  }
+
+  .project-index {
+    list-style: none;
+    margin: 0 calc(-1 * var(--control-padding));
+    padding: 0;
+    display: grid;
+    gap: var(--space-0-5);
+  }
+
+  .project-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-lg);
+    padding: var(--space-2) var(--control-padding);
+    border-radius: var(--radius-md);
+    transition: background-color var(--duration-normal) var(--ease-out);
+  }
+
+  .project-line {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+
+  .project-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-0-5) var(--space-2);
+  }
+
+  .project-name {
+    transition: color var(--duration-normal) var(--ease-out);
+  }
+
+  .project-item--archived .project-name {
+    color: var(--ink-secondary);
+  }
+
+  .project-summary {
+    text-wrap: balance;
+  }
+
+  .arrow-icon {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    flex-shrink: 0;
+    color: var(--ink-muted);
+    transition:
+      transform var(--duration-normal) var(--ease-out),
+      color var(--duration-normal) var(--ease-out);
+  }
+
+  .project-item:focus-visible,
+  .project-item:active {
+    background-color: var(--bg-subtle);
+  }
+
+  .project-item:focus-visible {
+    outline-offset: -1.5px;
+  }
+
+  .project-item:focus-visible :is(.project-name, .arrow-icon) {
+    color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    .project-item:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .project-item:hover :is(.project-name, .arrow-icon) {
+      color: var(--accent);
+    }
+
+    .project-item:hover .arrow-icon {
+      transform: translate(1.5px, -1.5px);
+    }
+  }
+
+  /* 容器宽度以正文大小衡量，放大文字时也能切换为单列。 */
+  @container (max-width: 32rem) {
+    .project-item {
+      align-items: flex-start;
+      padding-block: var(--space-2-5);
+    }
+
+    .project-line {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-0-5);
+    }
+
+    .arrow-icon {
+      margin-top: calc((var(--leading-normal) * 1rem - var(--icon-sm)) / 2);
+    }
+  }
+</style>

@@ -1,11 +1,6 @@
 export const THEME_STORAGE_KEY = "theme";
 export const THEME_CHANGE_EVENT = "site:themechange";
 
-const THEME_COLORS = {
-  light: "#FFFFFF",
-  dark: "#0A0A0A",
-} as const;
-
 interface ApplyThemeOptions {
   persist?: boolean;
   transition?: boolean;
@@ -33,12 +28,9 @@ export function getSavedTheme(): "light" | "dark" | null {
   }
 }
 
-export function syncThemeColorMeta(dark: boolean): void {
-  const color = dark ? THEME_COLORS.dark : THEME_COLORS.light;
-  const meta = document.getElementById("theme-color-meta");
-  if (meta) {
-    meta.setAttribute("content", color);
-  }
+function syncThemeColorMeta(): void {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).backgroundColor;
 }
 
 function commitTheme(dark: boolean, persist: boolean): void {
@@ -48,7 +40,7 @@ function commitTheme(dark: boolean, persist: boolean): void {
     delete document.documentElement.dataset.theme;
   }
 
-  syncThemeColorMeta(dark);
+  syncThemeColorMeta();
 
   if (persist) {
     try {

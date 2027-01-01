@@ -1,14 +1,23 @@
 ---
 import "../styles/global.css";
+import TopoBanner from "../components/TopoBanner.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { THEME_STORAGE_KEY } from "../lib/theme";
 import { SITE, SOCIALS } from "../data/site";
 
 interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  spacious?: boolean;
 }
 
-const { title = SITE.title, description = SITE.description, noindex = false } = Astro.props;
+const {
+  title = SITE.title,
+  description = SITE.description,
+  noindex = false,
+  spacious = false,
+} = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, SITE.url);
 const ogImageURL = new URL(SITE.ogImage, SITE.url).toString();
 const serifFontCssUrl =
@@ -46,7 +55,7 @@ const personJsonLd = {
     <meta name="description" content={description} />
     <meta name="author" content={SITE.name} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta id="theme-color-meta" name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="white" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalURL.toString()} />
@@ -73,18 +82,16 @@ const personJsonLd = {
     <meta name="twitter:image" content={ogImageURL} />
     <meta name="twitter:image:alt" content={SITE.ogImageAlt} />
 
-    <script is:inline>
+    <script is:inline define:vars={{ themeKey: THEME_STORAGE_KEY }}>
       (() => {
         let saved = null;
         try {
-          saved = localStorage.getItem("theme");
+          saved = localStorage.getItem(themeKey);
         } catch {}
         const dark =
           saved === "dark" ||
           (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
         if (dark) document.documentElement.dataset.theme = "dark";
-        const meta = document.getElementById("theme-color-meta");
-        if (meta) meta.setAttribute("content", dark ? "#0A0A0A" : "#FFFFFF");
         const serifLink = document.getElementById("serif-fonts");
         if (serifLink) {
           const activate = () => {
@@ -101,7 +108,44 @@ const personJsonLd = {
     )}
   </head>
   <body>
-    <a class="skip-link" href="#main-content">跳至主要内容</a>
-    <slot />
+    <!-- Astro 在 head 末尾插入样式表。首屏在此读取背景色，无需等待模块脚本。 -->
+    <script is:inline>
+      document.querySelector('meta[name="theme-color"]').content =
+        getComputedStyle(document.documentElement).backgroundColor;
+    </script>
+    <a class="skip-link type-action" href="#main-content">跳至主要内容</a>
+    <TopoBanner />
+    <main id="main-content" class:list={["shell", { spacious }]}>
+      <slot />
+      <SiteFooter>
+        <slot name="socials" />
+      </SiteFooter>
+    </main>
   </body>
 </html>
+
+<style>
+  .shell {
+    container-type: inline-size;
+    width: 100%;
+    max-width: calc(var(--measure) + 2 * var(--layout-gutter));
+    margin-inline: auto;
+    padding: clamp(var(--space-8), 6vh, 60px) var(--layout-gutter)
+      clamp(var(--space-10), 6vh, var(--space-16));
+    display: flex;
+    flex-direction: column;
+    --footer-gap: clamp(44px, 6vh, var(--space-16));
+  }
+
+  @media (max-width: 560px) {
+    .shell {
+      padding-block: var(--space-7) var(--space-10);
+      --footer-gap: var(--space-10);
+    }
+  }
+
+  .spacious {
+    padding-top: clamp(44px, 8vh, 80px);
+    --footer-gap: clamp(var(--space-14), 8vh, 88px);
+  }
+</style>

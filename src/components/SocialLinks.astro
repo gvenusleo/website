@@ -1,0 +1,137 @@
+---
+import { SOCIALS } from "../data/site";
+---
+
+<nav class="socials type-action" aria-label="社交与联系方式">
+  {
+    SOCIALS.map((item) =>
+      item.copyValue ? (
+        <a
+          class="social-link"
+          href={item.href}
+          lang={item.lang}
+          data-copy-email={item.copyValue}
+          title={`点击复制 ${item.copyValue}`}
+          aria-label={`复制邮箱地址 ${item.copyValue}`}
+        >
+          <span class="social-label social-label--default" translate="no">{item.label}</span>
+          <span class="social-label social-label--copied" lang="zh-CN" aria-hidden="true">
+            已复制
+          </span>
+        </a>
+      ) : (
+        <a
+          class="social-link"
+          href={item.href}
+          target={item.external ? "_blank" : undefined}
+          rel={item.external ? "noopener noreferrer" : undefined}
+          lang={item.lang}
+          translate={item.lang === "en" ? "no" : undefined}
+        >
+          {item.label}
+          {item.external && <span class="sr-only">（新标签页打开）</span>}
+        </a>
+      )
+    )
+  }
+  <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+</nav>
+
+<script>
+  // Email 点击复制：保持原生 mailto 兜底与右键能力，左键点击即复制并原地反馈
+  const copyLinks = document.querySelectorAll<HTMLAnchorElement>("[data-copy-email]");
+  const liveRegion = document.querySelector<HTMLElement>("[data-copy-status]");
+
+  async function copyText(text: string): Promise<boolean> {
+    if (!navigator.clipboard?.writeText) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  for (const link of copyLinks) {
+    let timer = 0;
+    link.addEventListener("click", async (ev) => {
+      if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+        return;
+      }
+      const email = link.dataset.copyEmail;
+      if (!email) return;
+
+      ev.preventDefault();
+      const copied = await copyText(email);
+      if (!copied) {
+        window.location.href = link.href;
+        return;
+      }
+
+      link.dataset.copied = "true";
+      if (liveRegion) {
+        liveRegion.textContent = `已复制邮箱 ${email}`;
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete link.dataset.copied;
+        if (liveRegion) liveRegion.textContent = "";
+      }, 1800);
+    });
+  }
+</script>
+
+<style>
+  .socials {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-0-5);
+    margin-inline-start: calc(-1 * var(--control-padding));
+    color: var(--ink-secondary);
+  }
+
+  .social-link {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--social-size);
+    min-height: var(--social-size);
+    padding: var(--space-1-5) var(--control-padding);
+    border-radius: var(--radius-md);
+    transition:
+      color var(--duration-normal) var(--ease-out),
+      background-color var(--duration-normal) var(--ease-out);
+  }
+
+  /* 两个标签占同一格，反馈切换不改变链接宽度。 */
+  .social-label {
+    grid-area: 1 / 1;
+    transition: opacity var(--duration-normal) var(--ease-out);
+  }
+
+  .social-label--copied {
+    opacity: 0;
+    color: var(--ink);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  [data-copied="true"] .social-label--default {
+    opacity: 0;
+  }
+
+  [data-copied="true"] .social-label--copied {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .social-link:hover {
+      color: var(--accent);
+      background-color: var(--bg-subtle);
+    }
+  }
+
+  .social-link:active {
+    color: var(--accent);
+    background-color: var(--bg-subtle);
+  }
+</style>

@@ -1,0 +1,42 @@
+---
+import { SITE } from "../data/site";
+import ThemeToggle from "./ThemeToggle.astro";
+---
+
+<footer class="foot">
+  <slot />
+  <div class="foot-right">
+    <span class="domain type-meta" lang="en" translate="no">{SITE.domain}</span>
+    <ThemeToggle />
+  </div>
+</footer>
+
+<style>
+  .foot {
+    margin-top: var(--footer-gap);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1-5) var(--space-4);
+  }
+
+  .foot-right {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .foot-right:only-child {
+    width: 100%;
+  }
+
+  @container (max-width: 23.75rem) {
+    .foot-right {
+      width: 100%;
+    }
+  }
+</style>

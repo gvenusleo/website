@@ -71,9 +71,9 @@
 <style>
   .theme-btn {
     position: relative;
-    width: 40px;
-    height: 40px;
-    margin-right: -10px;
+    width: var(--control-size);
+    height: var(--control-size);
+    margin-inline-end: calc(-1 * var(--control-padding));
     padding: 0;
     border: 0;
     border-radius: var(--radius-md);
@@ -84,9 +84,9 @@
     align-items: center;
     justify-content: center;
     transition:
-      color 150ms var(--ease-out),
-      background-color 150ms var(--ease-out),
-      transform 120ms var(--ease-out);
+      color var(--duration-normal) var(--ease-out),
+      background-color var(--duration-normal) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
   }
 
   @media (hover: hover) {
@@ -104,11 +104,11 @@
 
   .theme-icon {
     position: absolute;
-    width: 17px;
-    height: 17px;
+    width: var(--icon-lg);
+    height: var(--icon-lg);
     transition:
-      opacity 180ms var(--ease-out),
-      transform 180ms var(--ease-out);
+      opacity var(--duration-slow) var(--ease-out),
+      transform var(--duration-slow) var(--ease-out);
   }
 
   .theme-icon--moon {

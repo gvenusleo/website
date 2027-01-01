@@ -1,255 +1,52 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import TopoBanner from "../components/TopoBanner.astro";
-import ThemeToggle from "../components/ThemeToggle.astro";
-import { PROJECTS, SITE, SOCIALS } from "../data/site";
+import ProfileHeader from "../components/ProfileHeader.astro";
+import ProjectList from "../components/ProjectList.astro";
+import SocialLinks from "../components/SocialLinks.astro";
+import { SITE } from "../data/site";
 ---
 
 <Layout>
-  <!-- 顶部通栏极简地形等高线纹理 -->
-  <TopoBanner />
+  <ProfileHeader />
 
-  <main id="main-content" class="shell">
-    <!-- 身份头 -->
-    <header class="identity">
-      <img
-        class="avatar"
-        src="/avatar.webp"
-        alt={SITE.name}
-        width="54"
-        height="54"
-        decoding="async"
-        fetchpriority="high"
-      />
-      <div class="identity-meta">
-        <h1 class="name" lang="en" translate="no">{SITE.name}</h1>
-        <p class="subtitle" lang="en" translate="no">{SITE.city}</p>
-      </div>
-    </header>
+  <section class="intro type-body" aria-label="简介">
+    <p>
+      全栈工程师、<span lang="en" translate="no">Agent</span> 工程师，就职于{" "}
+      <a
+        class="inline-link"
+        href={SITE.workplace.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${SITE.workplace.label}（${SITE.workplace.fullName}，新标签页打开）`}
+        lang="en"
+        translate="no"
+      ><abbr class="abbr-clean" title={SITE.workplace.fullName}>{SITE.workplace.label}</abbr></a>。
+    </p>
+    <p>
+      专注于 <span lang="en" translate="no">AI Agent</span> 架构、原生桌面及全栈应用构建，开源项目托管于{" "}
+      <a
+        class="inline-link"
+        href={SITE.githubUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub（新标签页打开）"
+        lang="en"
+        translate="no"
+      >GitHub</a>。
+    </p>
+  </section>
 
-    <!-- 简短自述 -->
-    <section class="intro" aria-label="简介">
-      <p>
-        全栈工程师、<span lang="en" translate="no">Agent</span> 工程师，就职于{" "}
-        <a
-          class="inline-link"
-          href={SITE.workplace.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${SITE.workplace.label}（${SITE.workplace.fullName}，新标签页打开）`}
-          lang="en"
-          translate="no"
-        ><abbr class="abbr-clean" title={SITE.workplace.fullName}>{SITE.workplace.label}</abbr></a>。
-      </p>
-      <p>
-        专注于 <span lang="en" translate="no">AI Agent</span> 架构、原生桌面及全栈应用构建，开源项目托管于{" "}
-        <a
-          class="inline-link"
-          href={SITE.githubUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="GitHub（新标签页打开）"
-          lang="en"
-          translate="no"
-        >GitHub</a>。
-      </p>
-    </section>
-
-    <!-- 开源作品极简书目列表 -->
-    <section class="projects" aria-labelledby="projects-heading">
-      <h2 id="projects-heading" class="section-label">开源作品</h2>
-      <ul class="project-index">
-        {
-          PROJECTS.map((project) => (
-            <li>
-              <a
-                class:list={["project-item", project.archived && "project-item--archived"]}
-                href={project.href}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span class="project-line">
-                  <span class="project-title">
-                    <span class="project-name" lang="en" translate="no">{project.name}</span>
-                    {project.archived && <span class="project-status">已归档</span>}
-                  </span>
-                  <span class="project-summary">{project.summary}</span>
-                </span>
-                <span class="sr-only">（新标签页打开）</span>
-                <svg
-                  class="arrow-icon"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 11 11 5M6 5h5v5" />
-                </svg>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <!-- 底部联系与主题切换 -->
-    <footer class="foot">
-      <nav class="socials" aria-label="社交与联系方式">
-        {
-          SOCIALS.map((item) =>
-            item.copyValue ? (
-              <a
-                class="social-link social-link--copy"
-                href={item.href}
-                lang={item.lang}
-                data-copy-email={item.copyValue}
-                title={`点击复制 ${item.copyValue}`}
-                aria-label={`复制邮箱地址 ${item.copyValue}`}
-              >
-                <span class="social-label social-label--default" translate="no">{item.label}</span>
-                <span class="social-label social-label--copied" lang="zh-CN" aria-hidden="true">
-                  已复制
-                </span>
-              </a>
-            ) : (
-              <a
-                class="social-link"
-                href={item.href}
-                target={item.external ? "_blank" : undefined}
-                rel={item.external ? "noopener noreferrer" : undefined}
-                lang={item.lang}
-                translate={item.lang === "en" ? "no" : undefined}
-              >
-                {item.label}
-                {item.external && <span class="sr-only">（新标签页打开）</span>}
-              </a>
-            )
-          )
-        }
-        <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
-      </nav>
-
-      <div class="foot-right">
-        <span class="domain" lang="en" translate="no">{SITE.domain}</span>
-        <ThemeToggle />
-      </div>
-    </footer>
-  </main>
-
-  <script>
-    // Email 点击复制：保持原生 mailto 兜底与右键能力，左键点击即复制并原地反馈
-    const copyLinks = document.querySelectorAll<HTMLAnchorElement>("[data-copy-email]");
-    const liveRegion = document.querySelector<HTMLElement>("[data-copy-status]");
-
-    async function copyText(text: string): Promise<boolean> {
-      if (!navigator.clipboard?.writeText) return false;
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    for (const link of copyLinks) {
-      let timer = 0;
-      link.addEventListener("click", async (ev) => {
-        if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
-          return;
-        }
-        const email = link.dataset.copyEmail;
-        if (!email) return;
-
-        ev.preventDefault();
-        const copied = await copyText(email);
-        if (!copied) {
-          window.location.href = link.href;
-          return;
-        }
-
-        link.dataset.copied = "true";
-        if (liveRegion) {
-          liveRegion.textContent = `已复制邮箱 ${email}`;
-        }
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => {
-          delete link.dataset.copied;
-          if (liveRegion) liveRegion.textContent = "";
-        }, 1800);
-      });
-    }
-  </script>
+  <ProjectList />
+  <SocialLinks slot="socials" />
 </Layout>
 
 <style>
-  /* ========== 居中窄栏内容容器 ========== */
-  .shell {
-    width: 100%;
-    max-width: calc(var(--measure) + 48px);
-    margin: 0 auto;
-    padding: clamp(32px, 6vh, 60px) 24px clamp(40px, 6vh, 64px);
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* ========== 身份头 ========== */
-  .identity {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 30px;
-  }
-
-  .avatar {
-    width: 54px;
-    height: 54px;
-    border-radius: var(--radius-full);
-    object-fit: cover;
-    flex-shrink: 0;
-    outline: 1px solid var(--avatar-ring);
-    outline-offset: -1px;
-  }
-
-  :global(:root[data-theme="dark"]) .avatar {
-    filter: brightness(0.92);
-  }
-
-  .identity-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .name {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: -0.015em;
-    color: var(--ink);
-  }
-
-  .subtitle {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.4;
-    letter-spacing: 0.01em;
-    color: var(--ink-muted);
-  }
-
-  /* ========== 简短自述 ========== */
   .intro {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-bottom: 46px;
-    font-size: 1rem;
-    line-height: 1.8;
-    color: var(--ink-secondary);
+    gap: var(--space-3);
+    margin-bottom: var(--section-gap);
+    overflow-wrap: anywhere;
   }
 
   .intro p {
@@ -259,14 +56,13 @@ import { PROJECTS, SITE, SOCIALS } from "../data/site";
 
   .inline-link {
     color: var(--ink);
-    font-weight: 400;
     text-decoration: underline;
-    text-decoration-color: var(--border-dotted);
+    text-decoration-color: var(--link-underline);
     text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
+    text-underline-offset: var(--space-1);
     transition:
-      color 150ms var(--ease-out),
-      text-decoration-color 150ms var(--ease-out);
+      color var(--duration-normal) var(--ease-out),
+      text-decoration-color var(--duration-normal) var(--ease-out);
   }
 
   .abbr-clean {
@@ -284,283 +80,5 @@ import { PROJECTS, SITE, SOCIALS } from "../data/site";
   .inline-link:active {
     color: var(--accent);
     text-decoration-color: var(--accent);
-  }
-
-  /* ========== 开源作品极简书目列表 ========== */
-  .projects {
-    margin-bottom: 0;
-  }
-
-  .section-label {
-    margin: 0 0 12px;
-    font-size: 0.875rem;
-    font-weight: 400;
-    line-height: 1.4;
-    color: var(--ink-muted);
-  }
-
-  .project-index {
-    list-style: none;
-    margin: 0 -10px;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .project-item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 42px;
-    padding: 8px 10px;
-    border-radius: var(--radius-md);
-    transition:
-      background-color 150ms var(--ease-out),
-      opacity 160ms var(--ease-out);
-  }
-
-  .project-line {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 144px minmax(0, 1fr);
-    align-items: baseline;
-    column-gap: 14px;
-    min-width: 0;
-  }
-
-  .project-title {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 8px;
-    white-space: nowrap;
-  }
-
-  .project-name {
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.5;
-    letter-spacing: -0.005em;
-    color: var(--ink);
-    transition: color 150ms var(--ease-out);
-  }
-
-  .project-item--archived .project-name {
-    color: var(--ink-secondary);
-  }
-
-  .project-summary {
-    font-size: 0.9375rem;
-    line-height: 1.65;
-    text-wrap: balance;
-    color: var(--ink-secondary);
-  }
-
-  .project-status {
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    color: var(--ink-muted);
-    white-space: nowrap;
-  }
-
-  .arrow-icon {
-    width: 14px;
-    height: 14px;
-    align-self: center;
-    color: var(--ink-muted);
-    opacity: 0.65;
-    transform: translate(0, 0);
-    transition:
-      transform 150ms var(--ease-out),
-      color 150ms var(--ease-out),
-      opacity 150ms var(--ease-out);
-    flex-shrink: 0;
-  }
-
-  @media (hover: hover) {
-    .project-index:hover .project-item {
-      opacity: 0.52;
-    }
-
-    .project-index .project-item:hover,
-    .project-index .project-item:focus-visible {
-      opacity: 1;
-      background-color: var(--bg-subtle);
-    }
-
-    .project-item:hover .project-name,
-    .project-item:focus-visible .project-name {
-      color: var(--accent);
-    }
-
-    .project-item:hover .arrow-icon,
-    .project-item:focus-visible .arrow-icon {
-      color: var(--accent);
-      opacity: 1;
-      transform: translate(1.5px, -1.5px);
-    }
-  }
-
-  .project-item:focus-visible {
-    opacity: 1;
-    background-color: var(--bg-subtle);
-    outline: 1.5px solid var(--ink);
-    outline-offset: -1.5px;
-    border-radius: var(--radius-md);
-  }
-
-  .project-item:focus-visible .project-name {
-    color: var(--accent);
-  }
-
-  .project-item:focus-visible .arrow-icon {
-    color: var(--accent);
-    opacity: 1;
-    transform: translate(1.5px, -1.5px);
-  }
-
-  .project-item:active {
-    background-color: var(--bg-subtle);
-  }
-
-  /* ========== 底部收敛栏 ========== */
-  .foot {
-    margin-top: clamp(44px, 6vh, 64px);
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .socials {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px;
-    margin-left: -10px;
-    font-size: 0.875rem;
-    color: var(--ink-secondary);
-  }
-
-  .social-link {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 36px;
-    min-height: 36px;
-    padding: 6px 10px;
-    border-radius: var(--radius-md);
-    transition:
-      color 150ms var(--ease-out),
-      background-color 150ms var(--ease-out);
-  }
-
-  /* Email 与“已复制”同格叠放，切换反馈时零宽度抖动 */
-  .social-link--copy {
-    display: inline-grid;
-    place-items: center;
-  }
-
-  .social-label {
-    grid-area: 1 / 1;
-    transition: opacity 150ms var(--ease-out);
-  }
-
-  .social-label--copied {
-    opacity: 0;
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .social-link--copy[data-copied="true"] .social-label--default {
-    opacity: 0;
-  }
-
-  .social-link--copy[data-copied="true"] .social-label--copied {
-    opacity: 1;
-  }
-
-  @media (hover: hover) {
-    .social-link:hover {
-      color: var(--accent);
-      background-color: var(--bg-subtle);
-    }
-  }
-
-  .social-link:active {
-    color: var(--accent);
-    background-color: var(--bg-subtle);
-  }
-
-  .foot-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  .domain {
-    font-size: 0.875rem;
-    color: var(--ink-muted);
-    letter-spacing: 0.01em;
-  }
-
-  /* ========== 窄屏响应 ========== */
-  @media (max-width: 560px) {
-    .shell {
-      padding: 28px 20px 40px;
-    }
-
-    .identity {
-      margin-bottom: 24px;
-    }
-
-    .intro {
-      margin-bottom: 38px;
-    }
-
-    .project-item {
-      align-items: flex-start;
-      padding: 10px;
-    }
-
-    .project-line {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .project-item .arrow-icon {
-      align-self: flex-start;
-      margin-top: 5px;
-    }
-
-    .foot {
-      margin-top: 40px;
-      flex-wrap: wrap;
-      row-gap: 10px;
-    }
-
-    .social-link {
-      min-width: 40px;
-      min-height: 44px;
-      padding: 8px 10px;
-    }
-  }
-
-  @media (max-width: 420px) {
-    .foot {
-      flex-direction: column;
-      align-items: stretch;
-      row-gap: 6px;
-    }
-
-    .foot-right {
-      justify-content: space-between;
-    }
   }
 </style>
